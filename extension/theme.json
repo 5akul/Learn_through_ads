@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "name": "Espresso and Sand",
+  "default_mode": "dark",
+  "font_text": "Source Sans 3",
+  "font_code": "JetBrains Mono",
+  "hover_dark": 1.1,
+  "hover_light": 0.95,
+  "tint_percent": 16,
+  "dark": {
+    "bg": "#241c17",
+    "surface": "#30261f",
+    "text": "#f4ece4",
+    "muted": "#b3a598",
+    "line": "#3e322a",
+    "button": "#3e322a",
+    "accent": "#6d61da",
+    "on_accent": "#ffffff",
+    "accent_text": "#a59cf0",
+    "correct": "#5fd68a",
+    "wrong": "#ff7b7b"
+  },
+  "light": {
+    "bg": "#f6efe3",
+    "surface": "#ece2d0",
+    "text": "#2a2218",
+    "muted": "#6f6455",
+    "line": "#e2d6c1",
+    "button": "#e2d6c1",
+    "accent": "#4d259e",
+    "on_accent": "#ffffff",
+    "accent_text": "#4d259e",
+    "correct": "#1e6b34",
+    "wrong": "#b3122b"
+  }
+}

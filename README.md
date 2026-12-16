@@ -3,7 +3,7 @@
 Chrome-Extension, die YouTube-Werbepausen in kurze Lernkarten für Cambridge AS/A Level verwandelt.
 Die Werbung läuft normal weiter, nur stumm und von der Karte verdeckt. Nichts wird blockiert oder übersprungen.
 
-**Stand: Version 0.8** (Karten werden von GitHub geladen; 30 Lernkarten für Computer Science aus den eigenen Unterrichtsnotizen)
+**Stand: Version 0.9** (Design „Espresso und Sand“ mit Dark/Light-Schalter; Karten und Farben werden von GitHub geladen; 30 Lernkarten für Computer Science)
 
 Auf YouTube:
 
@@ -30,7 +30,9 @@ Klick auf das Extension-Symbol (Einstellungsfenster):
 
 Gespeichert wird nur lokal im Browser: welche Karte wann gezeigt und wie beantwortet wurde, die Daumen-Bewertungen und die Einstellungen. Nichts davon verlässt das Gerät.
 
-**Code und Karten sind getrennt:** Die Extension lädt die Karten von GitHub (`extension/cards/` im Zweig `main`), höchstens alle 30 Minuten, oder sofort mit „Check for new cards“ im Einstellungsfenster. Neue Karten kommen so ohne neuen Download an; die YouTube-Seite einmal neu laden. Die zuletzt geladenen Karten bleiben im Browser gespeichert, ohne Internet geht also alles weiter. Bis zum ersten erfolgreichen Laden gelten die Karten im Extension-Ordner. Dabei werden nur die Kartendateien heruntergeladen, es wird nichts über den Nutzer gesendet.
+**Code und Karten sind getrennt:** Die Extension lädt die Karten von GitHub (`extension/cards/` im Zweig `main`), höchstens alle 30 Minuten, oder sofort mit „Check for new cards“ im Einstellungsfenster. Neue Karten kommen so ohne neuen Download an; die YouTube-Seite einmal neu laden. Die zuletzt geladenen Karten bleiben im Browser gespeichert, ohne Internet geht also alles weiter. Bis zum ersten erfolgreichen Laden gelten die Karten im Extension-Ordner. Dabei werden nur die Karten- und Farbdateien heruntergeladen, es wird nichts über den Nutzer gesendet.
+
+**Aussehen (`extension/theme.json`):** Farben für Dark Mode („Espresso“) und Light Mode („Sand“), Schriftarten, Hover-Stärke und wie stark Richtig/Falsch eingefärbt wird. Die Datei wird genauso wie die Karten von GitHub geladen: Wer dort eine Farbe ändert, sieht sie ohne neuen Download (Einstellungsfenster → „Check for new cards“, dann YouTube neu laden). Erlaubt sind nur Farbwerte wie `#241c17`, Zahlen und Schriftnamen; alles andere wird ignoriert und durch den eingebauten Wert ersetzt. Die Schriften Source Sans 3 und JetBrains Mono liegen in `extension/fonts/` (SIL Open Font License); eine andere Schrift wirkt nur, wenn sie dort liegt oder auf dem Computer installiert ist. Dark oder Light wählt man im Einstellungsfenster mit dem Schalter oben.
 
 Noch nicht drin: mehr Prüfungsfächer-Karten in den 8 Wochen vor der Prüfung, Tagesziel, Web Store.
 
@@ -61,6 +63,8 @@ Wichtig, sonst gehen Streak und Lernverlauf verloren: Der Ordner muss immer am s
 | `extension/` | Die Extension selbst. Diesen Ordner lädt Chrome. |
 | `extension/cards/` | Die Karten, eine Datei pro Fach (`computer_science.json`, `mathematics.json`, `economics.json`, `psychology.json`). |
 | `assets/icon-source.webp` | Originalbild des Icons (Brille). Daraus entstehen die Icons in `extension/icons/`. |
+| `extension/theme.json` | Farben, Schriften und Hover für Dark und Light Mode. |
+| `extension/fonts/` | Die eingebauten Schriften mit Lizenz. |
 | `card.schema.json` | Das Kartenformat. Jede Karte muss dazu passen. |
 | `tools/check_cards.py` | Prüft alle Karten gegen das Format. |
 | `tests/` | Automatische Tests (siehe unten). |

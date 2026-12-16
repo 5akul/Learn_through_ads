@@ -5,18 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Practice · Learn Through Ads</title>
 <style>
+  /* Colours and fonts come from theme.js (CSS variables), like on the card. */
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: #0f0f0f; color: #f1f1f1; font: 16px/1.45 Roboto, Arial, sans-serif; padding: 32px 16px; }
+  body { margin: 0; min-height: 100vh; background: var(--bg, #241c17); color: var(--text, #f4ece4); font: 16px/1.45 var(--font-text, Arial, sans-serif); padding: 32px 16px; }
   main { max-width: 680px; margin: 0 auto; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  .sub { color: #9a9a9a; font-size: 14px; margin: 0 0 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
   #stage { min-height: 300px; }
-  .summary { background: #1c1c1c; border-radius: 14px; padding: 28px; text-align: center; }
+  .summary { background: var(--surface); border-radius: 14px; padding: 28px; text-align: center; }
   .summary .big { font-size: 40px; font-weight: 700; }
-  .summary p { color: #9a9a9a; margin: 6px 0 20px; }
+  .summary p { color: var(--muted); margin: 6px 0 20px; }
   .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .btn { padding: 12px; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; background: #3a3a3a; color: #f1f1f1; }
-  .btn.primary { background: #f1f1f1; color: #0f0f0f; }
+  .btn { padding: 12px; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; background: var(--button); color: var(--text); transition: filter 0.15s; }
+  .btn:hover { filter: brightness(var(--hover)); }
+  .btn.primary { background: var(--accent); color: var(--on-accent); }
 </style>
 </head>
 <body>
@@ -27,6 +29,7 @@
   </main>
   <script src="selection.js"></script>
   <script src="storage.js"></script>
+  <script src="theme.js"></script>
   <script src="overlay.js"></script>
   <script src="practice.js"></script>
 </body>

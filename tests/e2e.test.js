@@ -87,7 +87,7 @@ function makeVideo() {
     for (const k of ["x", "y", "width", "height"]) assert.ok(Math.abs(o[k] - p[k]) <= 1, `${k}: card ${o[k]}, player ${p[k]}`);
     const background = await page.evaluate(() =>
       getComputedStyle(document.querySelector("#lta-overlay").shadowRoot.querySelector(".panel")).backgroundColor);
-    assert.equal(background, "rgb(15, 15, 15)", "background must be solid");
+    assert.equal(background, "rgb(36, 28, 23)", "background must be solid (Espresso #241c17)");
     assert.equal(await hostStyle("clipPath"), "none", "no opening while the ad cannot be skipped");
     assert.equal(await overlay.locator(".skiphint:visible").count(), 0);
   });
@@ -595,6 +595,66 @@ function makeVideo() {
     assert.ok(after.font >= during.font);
     await page.evaluate(() => document.exitFullscreen());
     await page.waitForFunction(() => !document.fullscreenElement);
+    await closeCard();
+  });
+
+  await step("look: Espresso/Sand colours and Source Sans 3; Dark/Light switch and theme.json from GitHub", async () => {
+    await reset({});
+    await setAd(true);
+    await overlay.waitFor();
+    const look = () => page.evaluate(() => {
+      const root = document.querySelector("#lta-overlay").shadowRoot;
+      const panel = getComputedStyle(root.querySelector(".panel"));
+      return {
+        bg: panel.backgroundColor, text: panel.color, font: panel.fontFamily,
+        bar: getComputedStyle(root.querySelector(".bar div")).backgroundColor,
+        fontReady: document.fonts.check('600 16px "Source Sans 3"'),
+      };
+    });
+    await page.waitForFunction(() => document.fonts.check('600 16px "Source Sans 3"'));
+    let l = await look();
+    assert.equal(l.bg, "rgb(36, 28, 23)");
+    assert.equal(l.text, "rgb(244, 236, 228)");
+    assert.equal(l.bar, "rgb(109, 97, 218)", "progress bar in the accent colour");
+    assert.match(l.font, /Source Sans 3/);
+    if (shotsDir) await page.screenshot({ path: path.join(shotsDir, "11-dark.png"), clip: { x: 0, y: 0, width: 854, height: 480 } });
+
+    // The switch in the settings window changes the card on YouTube right away.
+    const popup = await context.newPage();
+    await popup.setViewportSize({ width: 320, height: 560 });
+    await popup.goto(extensionUrl("popup.html"));
+    const sw = popup.locator("#mode");
+    await popup.waitForFunction(() => document.body.dataset.mode === "dark");
+    assert.equal(await sw.getAttribute("aria-checked"), "false");
+    await sw.click();
+    await popup.waitForFunction(() => document.getElementById("modeLabel").textContent === "Light Mode");
+    assert.equal((await getSettings()).theme, "light");
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#lta-overlay").shadowRoot.querySelector(".panel")).backgroundColor === "rgb(246, 239, 227)");
+    l = await look();
+    assert.equal(l.bar, "rgb(77, 37, 158)", "light accent #4d259e");
+    if (shotsDir) {
+      await page.screenshot({ path: path.join(shotsDir, "12-light.png"), clip: { x: 0, y: 0, width: 854, height: 480 } });
+      await popup.screenshot({ path: path.join(shotsDir, "13-settings-light.png") });
+    }
+
+    // A new palette in theme.json on GitHub goes live without reinstalling: only colours, no code.
+    await worker.evaluate(() => {
+      self.realFetch = self.realFetch || self.fetch;
+      self.fetch = async (url, opts) => {
+        if (String(url).endsWith("/theme.json") && String(url).startsWith("https://raw.githubusercontent.com/")) {
+          return new Response(JSON.stringify({ schema_version: 1, light: { bg: "#ffffff", accent: "#ff0000" }, dark: { bg: "javascript:alert(1)" } }));
+        }
+        return self.realFetch(url, opts);
+      };
+    });
+    assert.deepEqual(await worker.evaluate(() => self.refreshTheme()), { ok: true });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#lta-overlay").shadowRoot.querySelector(".panel")).backgroundColor === "rgb(255, 255, 255)");
+    assert.equal((await look()).bar, "rgb(255, 0, 0)");
+    await sw.click(); // back to Dark: the broken dark background falls back to Espresso
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#lta-overlay").shadowRoot.querySelector(".panel")).backgroundColor === "rgb(36, 28, 23)");
+    await popup.close();
+    await worker.evaluate(() => { self.fetch = self.realFetch; return chrome.storage.local.remove("themeCache"); });
+    await reset({});
     await closeCard();
   });
 

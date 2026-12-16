@@ -22,15 +22,16 @@
     return step;
   }
 
+  // All colours, fonts and the hover strength come from theme.js (CSS variables such as --bg).
   const CSS = `
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     .panel {
       height: 100%; overflow: hidden; padding: 1.1em 1.1em 1em;
       display: flex; flex-direction: column; align-items: center; gap: 0.8em;
-      background: #0f0f0f; color: #f1f1f1; /* solid: the ad must not show through */
+      background: var(--bg); color: var(--text); /* solid: the ad must not show through */
       /* --fs is set by fit(): the largest text size at which the whole card fits the player. */
-      font: 400 var(--fs, 16px)/1.4 Roboto, Arial, sans-serif;
+      font: 400 var(--fs, 16px)/1.4 var(--font-text);
     }
     .content, .footer { width: 100%; max-width: 64em; }
     .panel.page { height: auto; min-height: 18em; border-radius: 14px; font-size: clamp(14px, 3.6cqw, 20px); }
@@ -39,12 +40,14 @@
     .panel.min .content, .panel.min .footer { display: none; }
     .pill {
       display: none; font: inherit; font-weight: 600; padding: 0.5em 0.9em; border: 0; border-radius: 2em;
-      background: #0f0f0f; color: #f1f1f1; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+      background: var(--bg); color: var(--text); cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
     }
     .panel.min .pill { display: block; }
     .hide { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
     .panel.esc-space:not(.min) { padding-top: 76px; }
-    .skiphint { font-size: 0.8em; font-weight: 600; color: #ffcc00; }
+    /* Yellow on purpose: it points to YouTube's Skip button and must stand out over any ad. */
+    .skiphint { font-size: 0.8em; font-weight: 600; color: var(--text); }
+    .skiphint::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.4em; border-radius: 2px; background: #ffcc00; }
     .frame { position: absolute; border: 3px solid #ffcc00; border-radius: 8px; pointer-events: none; }
     /* The card itself scrolls if it is ever too long; the footer below always stays in view. */
     .content { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; }
@@ -52,54 +55,67 @@
     .inner { margin: auto 0; display: flex; flex-direction: column; gap: 0.8em; }
     .panel.page .inner { margin: 0; }
     .reserved { visibility: hidden; }
-    .top { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.7em; color: #9a9a9a; }
+    .top { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.72em; color: var(--muted); }
     .hook { font-size: 1.15em; font-weight: 600; line-height: 1.35; }
-    .hint { font-size: 0.85em; color: #9a9a9a; }
+    .hint { font-size: 0.85em; color: var(--muted); }
     .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; }
     .btn {
       font: inherit; font-weight: 600; font-size: 0.9em; padding: 0.7em; border: 0; border-radius: 0.5em;
-      background: #3a3a3a; color: #f1f1f1; cursor: pointer;
+      background: var(--button); color: var(--text); cursor: pointer; transition: filter 0.15s;
     }
-    .btn:hover:not(:disabled) { filter: brightness(1.15); }
+    /* Dark mode: a bit lighter on hover. Light mode: a bit darker. */
+    .btn:hover:not(:disabled) { filter: brightness(var(--hover)); }
+    .btn:focus-visible, .code button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .btn:disabled { cursor: default; }
     .footer .btn:disabled { opacity: 0.55; }
-    .btn.primary { background: #f1f1f1; color: #0f0f0f; }
-    .btn.ok { background: #3ea66b; color: #fff; }
-    .btn.bad { background: #d9534f; color: #fff; }
+    .btn.primary { background: var(--accent); color: var(--on-accent); }
+    /* Right and wrong: lightly tinted, with a coloured edge and coloured text. */
+    .btn.ok, .btn.bad {
+      background: color-mix(in srgb, var(--c) var(--tint), transparent); color: var(--c);
+      box-shadow: inset 0 0 0 1.5px var(--c);
+    }
+    .btn.ok { --c: var(--correct); }
+    .btn.bad { --c: var(--wrong); }
     .btn.wide { grid-column: 1 / -1; }
     .code {
-      background: #0b0b0b; border: 1px solid #2e2e2e; border-radius: 0.5em; padding: 0.25em 0;
-      font: 0.8em/1.4 ui-monospace, Menlo, Consolas, monospace;
+      background: var(--surface); border-radius: 0.5em; padding: 0.25em 0;
+      font: 0.8em/1.45 var(--font-code);
     }
     .code button {
       display: flex; gap: 0.8em; width: 100%; text-align: left; white-space: pre-wrap;
       background: none; border: 0; color: inherit; font: inherit; padding: 0.35em 0.8em; cursor: pointer;
     }
-    .code button:hover:not(:disabled) { background: #222; }
+    .code button:hover:not(:disabled) { background: var(--line); }
     .code button:disabled { cursor: default; }
-    .code .num { color: #777; flex: none; width: 1.4em; }
-    .code button.ok { background: rgba(62, 166, 107, 0.3); }
-    .code button.bad { background: rgba(217, 83, 79, 0.3); }
+    .code .num { color: var(--muted); flex: none; width: 1.4em; }
+    .code button.ok, .code button.bad {
+      background: color-mix(in srgb, var(--c) var(--tint), transparent); color: var(--c);
+      box-shadow: inset 0 0 0 1.5px var(--c);
+    }
+    .code button.ok { --c: var(--correct); }
+    .code button.bad { --c: var(--wrong); }
     .slider-value { font-size: 1.5em; font-weight: 700; text-align: center; }
-    input[type=range] { width: 100%; accent-color: #f1f1f1; }
-    .reveal { border-top: 1px solid #2e2e2e; padding-top: 0.7em; display: flex; flex-direction: column; gap: 0.35em; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    .reveal { border-top: 1px solid var(--line); padding-top: 0.7em; display: flex; flex-direction: column; gap: 0.35em; }
     .verdict { font-weight: 700; }
-    .answer-label { font-size: 0.7em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #ffcc00; }
+    .answer-label { font-size: 0.7em; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent-text); }
     .strong { font-size: 1.05em; font-weight: 600; }
-    .ask { margin-top: 0.5em; font-size: 0.85em; color: #9a9a9a; }
-    .verdict.ok { color: #3ea66b; }
-    .verdict.bad { color: #e06c68; }
-    .label { color: #9a9a9a; }
-    .source { font-size: 0.8em; color: #9a9a9a; }
-    .rate { display: flex; align-items: center; gap: 0.4em; flex-wrap: wrap; font-size: 0.8em; color: #9a9a9a; margin-top: 0.3em; }
-    .rate button { font-size: 1.1em; padding: 0.15em 0.5em; border: 0; border-radius: 0.4em; background: #3a3a3a; cursor: pointer; }
-    .rate button.chosen { outline: 2px solid #f1f1f1; }
-    .rate .more { margin-left: auto; background: none; color: #9a9a9a; text-decoration: underline; font-size: 1em; }
+    .ask { margin-top: 0.5em; font-size: 0.82em; color: var(--muted); }
+    .verdict.ok { color: var(--correct); }
+    .verdict.bad { color: var(--wrong); }
+    .label { color: var(--muted); }
+    .source { font-size: 0.75em; color: var(--muted); }
+    .rate { display: flex; align-items: center; gap: 0.4em; flex-wrap: wrap; font-size: 0.8em; color: var(--muted); margin-top: 0.3em; }
+    .rate button { font-size: 1.1em; padding: 0.15em 0.5em; border: 0; border-radius: 0.4em; background: var(--button); cursor: pointer; }
+    .rate button.chosen { outline: 2px solid var(--accent); }
+    .rate .more { margin-left: auto; background: none; color: var(--muted); text-decoration: underline; font-size: 1em; }
     .footer { flex: none; display: flex; flex-direction: column; gap: 0.35em; }
-    .bar { height: 4px; background: #2e2e2e; border-radius: 2px; overflow: hidden; }
-    .bar div { height: 100%; width: 0; background: #ffcc00; transition: width 0.25s linear; }
-    .adtime { font-size: 0.7em; color: #9a9a9a; }
+    .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+    .bar div { height: 100%; width: 0; background: var(--accent); transition: width 0.25s linear; }
+    .adtime { font-size: 0.72em; color: var(--muted); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   `;
+
 
   // Right after switching to fullscreen, Chrome shows "Press Esc to exit full screen" at the top
   // for a few seconds. Extensions cannot hide it, so the card keeps that strip free for a moment.
@@ -159,6 +175,10 @@
       this.frame.hidden = true;
       shadow.append(styleEl, this.panel, this.frame);
       player.append(this.host);
+
+      // Colours and fonts from theme.json; when they or the Dark/Light choice change, measure again.
+      this.stopTheme = LTA.followTheme(this.panel, () => this.fit());
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.fit());
 
       openOverlays.add(this);
       this.updateEscSpace();
@@ -332,6 +352,7 @@
       clearTimeout(this.escTimer);
       this.clearTimers();
       if (this.resizeObserver) this.resizeObserver.disconnect();
+      if (this.stopTheme) this.stopTheme();
       this.host.remove();
     }
 

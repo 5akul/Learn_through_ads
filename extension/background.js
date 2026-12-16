@@ -6,10 +6,11 @@
 // set until the first online load works.
 // Only the card files are downloaded. Nothing about the user is sent anywhere.
 
-importScripts("selection.js"); // LTA.isUsableCard
+importScripts("selection.js", "theme.js"); // LTA.isUsableCard, LTA.cleanTheme
 
 const SUBJECT_FILES = ["computer_science", "mathematics", "economics", "psychology"];
 const ONLINE_BASE = "https://raw.githubusercontent.com/5akul/Learn_through_ads/main/extension/cards/";
+const THEME_URL = "https://raw.githubusercontent.com/5akul/Learn_through_ads/main/extension/theme.json";
 const CHECK_EVERY_MS = 30 * 60 * 1000; // look for new cards at most every 30 minutes
 
 // Reads every subject file from GitHub. A missing file (404) means "no cards for this subject".
@@ -63,9 +64,40 @@ async function refreshCards() {
 }
 self.refreshCards = refreshCards; // used by the browser tests
 
+// The look (theme.json) is loaded the same way: from GitHub, kept for offline use,
+// and the copy packed into the extension until the first download works.
+// It is only data (colours, numbers, font names), never code.
+async function refreshTheme() {
+  try {
+    const res = await fetch(THEME_URL, { cache: "no-store" });
+    if (!res.ok) return { ok: false };
+    const theme = LTA.cleanTheme(await res.json());
+    await chrome.storage.local.set({ themeCache: { theme, loaded: Date.now() } });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false };
+  }
+}
+self.refreshTheme = refreshTheme; // used by the browser tests
+
+async function getTheme() {
+  const { themeCache } = await chrome.storage.local.get("themeCache");
+  if (themeCache) return themeCache.theme;
+  try {
+    const res = await fetch(chrome.runtime.getURL("theme.json"));
+    return LTA.cleanTheme(await res.json());
+  } catch (err) {
+    return LTA.cleanTheme(null);
+  }
+}
+
 let refreshing = null;
 function refreshInBackground() {
-  if (!refreshing) refreshing = refreshCards().finally(() => (refreshing = null));
+  if (!refreshing) {
+    refreshing = Promise.all([refreshCards(), refreshTheme()])
+      .then(([cards]) => cards)
+      .finally(() => (refreshing = null));
+  }
   return refreshing;
 }
 
@@ -84,7 +116,7 @@ async function cardInfo() {
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  const handlers = { getCards, cardInfo, refreshCards: refreshInBackground };
+  const handlers = { getCards, getTheme, cardInfo, refreshCards: refreshInBackground };
   const handler = msg && handlers[msg.type];
   if (!handler) return false;
   handler().then(sendResponse, () => sendResponse(msg.type === "getCards" ? [] : null));
