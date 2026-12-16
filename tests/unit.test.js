@@ -7,7 +7,8 @@ const vm = require("node:vm");
 const ctx = { self: {} };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, "../extension/selection.js"), "utf8"), ctx);
-const { pickCard, streak, isUsableCard, dueCardIds } = ctx.self.LTA;
+vm.runInContext(fs.readFileSync(path.join(__dirname, "../extension/theme.js"), "utf8"), ctx);
+const { pickCard, streak, isUsableCard, dueCardIds, cleanTheme, themeMode } = ctx.self.LTA;
 
 const DAY = 24 * 3600 * 1000;
 const now = new Date(2026, 10, 16, 18, 0).getTime();
@@ -135,6 +136,39 @@ test("broken cards are filtered out", () => {
   assert.equal(isUsableCard({ ...card("a", "cloze"), options: ["x"] }), false);
   assert.equal(isUsableCard({ ...card("a", "unknown_type") }), false);
   assert.equal(isUsableCard(null), false);
+});
+
+
+// ---- Theme (colours and fonts from theme.json)
+const themeFile = JSON.parse(fs.readFileSync(path.join(__dirname, "../extension/theme.json"), "utf8"));
+
+test("theme.json and the built-in theme are the same", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(cleanTheme(themeFile))), JSON.parse(JSON.stringify(cleanTheme(null))));
+  for (const mode of ["dark", "light"]) {
+    for (const key of Object.keys(themeFile[mode])) assert.equal(cleanTheme(themeFile)[mode][key], themeFile[mode][key], `${mode}.${key}`);
+  }
+});
+
+test("theme: broken or unsafe values fall back to the built-in ones", () => {
+  const t = cleanTheme({
+    font_text: "Evil; } body { display:none", hover_dark: 50, tint_percent: "16",
+    dark: { bg: "red", accent: "#123456", text: "url(x)" }, light: "nope",
+  });
+  assert.equal(t.font_text, "Source Sans 3");
+  assert.equal(t.hover_dark, 1.1);
+  assert.equal(t.tint_percent, 16);
+  assert.equal(t.dark.bg, "#241c17");
+  assert.equal(t.dark.accent, "#123456", "a valid colour is used");
+  assert.equal(t.dark.text, "#f4ece4");
+  assert.equal(t.light.bg, "#f6efe3");
+});
+
+test("theme: the user's Dark/Light choice wins over the default", () => {
+  const t = cleanTheme({ default_mode: "light" });
+  assert.equal(themeMode(t, {}), "light");
+  assert.equal(themeMode(t, { theme: "dark" }), "dark");
+  assert.equal(themeMode(cleanTheme(null), { theme: "light" }), "light");
+  assert.equal(themeMode(cleanTheme(null), { theme: "pink" }), "dark");
 });
 
 if (failed) { console.log(`\n${failed} test(s) failed`); process.exit(1); }

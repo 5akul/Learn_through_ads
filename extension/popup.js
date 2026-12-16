@@ -14,6 +14,18 @@
     LTA.store.getSettings(),
   ]);
 
+  // ---- Look: colours from theme.json, Dark or Light mode
+  const modeSwitch = document.getElementById("mode");
+  LTA.followTheme(document.body, () => {
+    const light = document.body.dataset.mode === "light";
+    modeSwitch.setAttribute("aria-checked", String(light));
+    document.getElementById("modeLabel").textContent = light ? "Light Mode" : "Dark Mode";
+  });
+  modeSwitch.addEventListener("click", () => {
+    const light = modeSwitch.getAttribute("aria-checked") !== "true";
+    LTA.store.setSettings({ theme: light ? "light" : "dark" }); // the card on YouTube switches too
+  });
+
   // ---- Small status line
   const now = Date.now();
   const midnight = new Date(now);

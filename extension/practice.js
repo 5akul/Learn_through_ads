@@ -3,6 +3,7 @@
   const LTA = self.LTA;
   const SESSION_SIZE = 10;
   const stage = document.getElementById("stage");
+  LTA.followTheme(document.body); // the page around the card gets the same colours
 
   const all = ((await chrome.runtime.sendMessage({ type: "getCards" }).catch(() => [])) || [])
     .filter(LTA.isUsableCard);
