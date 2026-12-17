@@ -32,7 +32,8 @@ function makeVideo() {
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--autoplay-policy=no-user-gesture-required",
       // No internet for the extension: the tests use the cards in the extension folder,
       // and the online cards are faked in their own test below.
-      "--host-resolver-rules=MAP raw.githubusercontent.com ~NOTFOUND"],
+      // No proxy either: a proxy would look the name up itself and reach the real GitHub.
+      "--host-resolver-rules=MAP raw.githubusercontent.com ~NOTFOUND", "--no-proxy-server"],
   });
   await context.route("https://www.youtube.com/**", (route) => {
     const url = route.request().url();
@@ -96,6 +97,16 @@ function makeVideo() {
     await showSkip(true);
     await overlay.locator(".skiphint").waitFor();
     assert.match(await overlay.locator(".skiphint").textContent(), /You can skip this ad now/);
+    const colours = await page.evaluate(() => {
+      const root = document.querySelector("#lta-overlay").shadowRoot;
+      return {
+        frame: getComputedStyle(root.querySelector(".frame")).borderTopColor,
+        hint: getComputedStyle(root.querySelector(".skiphint")).color,
+        marker: getComputedStyle(root.querySelector(".skiphint"), "::before").backgroundColor,
+      };
+    });
+    assert.deepEqual(colours, { frame: "rgb(109, 97, 218)", hint: "rgb(165, 156, 240)", marker: "rgb(109, 97, 218)" },
+      "frame and hint in the accent colour, no yellow");
     const skip = await page.locator(".ytp-skip-ad-button").boundingBox();
     const centre = [skip.x + skip.width / 2, skip.y + skip.height / 2];
     const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y).className, centre);
@@ -291,7 +302,12 @@ function makeVideo() {
     } else if (card.type === "find_error") {
       await scope.locator(".code button").nth(card.error_line - 1).click();
     } else if (card.type === "estimate") {
-      await scope.locator("input[type=range]").fill(String(card.estimate.correct));
+      const range = scope.locator("input[type=range]");
+      await range.fill(String(card.estimate.correct));
+      const e = card.estimate;
+      const pct = parseFloat(await range.evaluate((r) => r.style.getPropertyValue("--pct")));
+      assert.ok(Math.abs(pct - ((e.correct - e.min) / (e.max - e.min)) * 100) < 0.01, "slider filled up to the value: " + pct);
+      if (shotsDir) await page.screenshot({ path: path.join(shotsDir, "slider.png"), clip: { x: 0, y: 0, width: 854, height: 480 } });
       await scope.locator("text=Lock in").click();
     } else {
       await scope.locator("button:has-text('Show answer'):not([disabled])").click({ timeout: 6000 });

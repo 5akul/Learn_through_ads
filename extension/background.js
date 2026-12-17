@@ -53,13 +53,13 @@ async function refreshCards() {
   } catch (err) {
     cards = null;
   }
-  const { cardCache } = await chrome.storage.local.get("cardCache");
   if (cards && cards.length) {
     await chrome.storage.local.set({ cardCache: { cards, loaded: checked, checked } });
     return { ok: true, count: cards.length };
   }
-  if (cardCache) await chrome.storage.local.set({ cardCache: { ...cardCache, checked } });
-  else await chrome.storage.local.set({ cardCheck: checked });
+  // Only note the time of the failed check. The cached cards are never rewritten here, so a slow
+  // failed check can never undo a newer successful download that finished in the meantime.
+  await chrome.storage.local.set({ cardCheck: checked });
   return { ok: false };
 }
 self.refreshCards = refreshCards; // used by the browser tests
@@ -104,7 +104,7 @@ function refreshInBackground() {
 // Answers at once with the cards there are; looks for newer ones in the background.
 async function getCards() {
   const { cardCache, cardCheck = 0 } = await chrome.storage.local.get(["cardCache", "cardCheck"]);
-  const lastCheck = cardCache ? cardCache.checked : cardCheck;
+  const lastCheck = Math.max(cardCache ? cardCache.checked : 0, cardCheck);
   if (Date.now() - lastCheck > CHECK_EVERY_MS) refreshInBackground();
   if (cardCache && cardCache.cards.length) return cardCache.cards;
   return packedCards();
