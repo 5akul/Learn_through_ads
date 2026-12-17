@@ -3,7 +3,7 @@
 Chrome-Extension, die YouTube-Werbepausen in kurze Lernkarten für Cambridge AS/A Level verwandelt.
 Die Werbung läuft normal weiter, nur stumm und von der Karte verdeckt. Nichts wird blockiert oder übersprungen.
 
-**Stand: Version 0.9** (Design „Espresso und Sand“ mit Dark/Light-Schalter; Karten und Farben werden von GitHub geladen; 30 Lernkarten für Computer Science)
+**Stand: Version 0.9.1** (Design „Espresso und Sand“ mit Dark/Light-Schalter; Karten und Farben werden von GitHub geladen; 30 Lernkarten für Computer Science)
 
 Auf YouTube:
 

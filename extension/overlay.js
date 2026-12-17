@@ -45,10 +45,10 @@
     .panel.min .pill { display: block; }
     .hide { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
     .panel.esc-space:not(.min) { padding-top: 76px; }
-    /* Yellow on purpose: it points to YouTube's Skip button and must stand out over any ad. */
-    .skiphint { font-size: 0.8em; font-weight: 600; color: var(--text); }
-    .skiphint::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.4em; border-radius: 2px; background: #ffcc00; }
-    .frame { position: absolute; border: 3px solid #ffcc00; border-radius: 8px; pointer-events: none; }
+    /* The frame around YouTube's Skip button and the hint pointing to it, both in the accent colour. */
+    .skiphint { font-size: 0.8em; font-weight: 600; color: var(--accent-text); }
+    .skiphint::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.4em; border-radius: 2px; background: var(--accent); }
+    .frame { position: absolute; border: 3px solid var(--accent); border-radius: 8px; pointer-events: none; }
     /* The card itself scrolls if it is ever too long; the footer below always stays in view. */
     .content { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; }
     /* The card sits in the middle of the free height. */
@@ -95,7 +95,22 @@
     .code button.ok { --c: var(--correct); }
     .code button.bad { --c: var(--wrong); }
     .slider-value { font-size: 1.5em; font-weight: 700; text-align: center; }
-    input[type=range] { width: 100%; accent-color: var(--accent); }
+    /* Own slider instead of Chrome's: Chrome shifts accent-color, so the filled part would not match the accent.
+       Filled part in the accent colour, the rest in the line colour. --pct is set while dragging. */
+    input[type=range] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 1.4em; margin: 0; background: none; cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 0.35em; border-radius: 99px;
+      background: linear-gradient(to right, var(--accent) var(--pct, 0%), var(--line) var(--pct, 0%));
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 1.2em; height: 1.2em; margin-top: -0.425em;
+      border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+    input[type=range]:hover:not(:disabled)::-webkit-slider-thumb { filter: brightness(var(--hover)); }
+    input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+    input[type=range]:disabled { cursor: default; }
     .reveal { border-top: 1px solid var(--line); padding-top: 0.7em; display: flex; flex-direction: column; gap: 0.35em; }
     .verdict { font-weight: 700; }
     .answer-label { font-size: 0.7em; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent-text); }
@@ -177,7 +192,8 @@
       player.append(this.host);
 
       // Colours and fonts from theme.json; when they or the Dark/Light choice change, measure again.
-      this.stopTheme = LTA.followTheme(this.panel, () => this.fit());
+      // Set on the host, so the panel and the Skip frame next to it both get the colours.
+      this.stopTheme = LTA.followTheme(this.host, () => this.fit());
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.fit());
 
       openOverlays.add(this);
@@ -565,7 +581,12 @@
       slider.max = e.max;
       slider.step = sliderStep(e);
       slider.value = e.min; // never start on or near the answer
-      slider.addEventListener("input", () => (value.textContent = slider.value + unit));
+      const fill = () => slider.style.setProperty("--pct", ((slider.value - e.min) / (e.max - e.min || 1)) * 100 + "%");
+      fill();
+      slider.addEventListener("input", () => {
+        value.textContent = slider.value + unit;
+        fill();
+      });
       const lock = button("btn primary wide", "Lock in", () => {
         slider.disabled = lock.disabled = true;
         const guess = Number(slider.value);
@@ -585,7 +606,7 @@
         // Both rows always take their space and only become visible when they apply.
         const next = el("div", "buttons", button("btn primary wide", "Next card", () => this.handlers.onNext()));
         if (!this.revealed) next.classList.add("reserved");
-        const hint = el("div", "skiphint", "You can skip this ad now: YouTube's Skip button is in the yellow frame.");
+        const hint = el("div", "skiphint", "You can skip this ad now: YouTube's Skip button is in the coloured frame.");
         if (!this.hole) hint.classList.add("reserved");
         this.footer.append(next, hint);
         this.barFill = el("div");
